@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Reflections | The Drafts Refined — Literary Portfolio</title>
-  <meta name="description" content="Literary reflections and shorter critical observations from a Grade 12 literary portfolio.">
+  <meta name="description" content="Short notes and in-between reflections by Aasiya Maryam — a working notebook made public.">
   <link rel="stylesheet" href="../css/styles.css">
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
 </head>
@@ -35,16 +35,29 @@
 
   <div class="container">
     <header class="page-header">
-      <p class="eyebrow">Literary Reflection</p>
+      <p class="eyebrow">Notes</p>
       <h1>Reflections</h1>
       <p>
-        Shorter, more open pieces that record questions and observations
-        that have not yet settled into a finished poem or story.
-        A working notebook made public.
+        Short notes between the lines — questions, observations, and half-formed thoughts
+        that have not settled into a poem or essay. Only the writer posts here.
       </p>
     </header>
 
-    <div class="content-list" id="thoughtsList"></div>
+    <!-- Creator-only: post a note (no title) -->
+    <div id="noteComposer" class="note-composer hidden">
+      <div id="noteMsg" class="auth-message"></div>
+      <form id="noteForm" onsubmit="handlePublishNote(event); return false;">
+        <div class="form-group">
+          <label for="noteBody">New reflection</label>
+          <textarea id="noteBody" rows="4" required placeholder="A short note — no title needed..."></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary">Post note</button>
+      </form>
+    </div>
+
+    <div class="notes-feed" id="thoughtsList">
+      <!-- Filled by JS -->
+    </div>
   </div>
 
   <footer class="site-footer">
@@ -73,8 +86,14 @@
   <script src="../js/auth.js"></script>
   <script src="../js/app.js"></script>
   <script>
-    document.addEventListener('DOMContentLoaded', async () => {
-      await renderContentList('thought', 'thoughtsList');
+    document.addEventListener("DOMContentLoaded", async () => {
+      if (typeof initAuth === "function") await initAuth();
+      await renderReflectionsFeed("thoughtsList");
+      // Show composer only for the creator
+      if (typeof isCreator === "function" && isCreator()) {
+        const box = document.getElementById("noteComposer");
+        if (box) box.classList.remove("hidden");
+      }
     });
   </script>
 </body>
