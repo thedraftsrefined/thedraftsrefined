@@ -3,6 +3,11 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="manifest" href="./manifest.json">
+  <meta name="theme-color" content="#2c2a26">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Drafts Refined">
   <title>Write | The Drafts Refined</title>
   <link rel="stylesheet" href="css/styles.css">
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=Lora:ital,wght@0,400;0,600;1,400&family=Merriweather:ital,wght@0,300;0,700;1,300&family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Inter:wght@300;400;500;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap" rel="stylesheet">
@@ -207,6 +212,7 @@
   <script src="https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.js"></script>
   <script src="js/config.js"></script>
   <script src="js/supabase-client.js"></script>
+  <script src="js/offline.js"></script>
   <script src="js/data.js"></script>
   <script src="js/auth.js"></script>
   <script src="js/app.js"></script>
@@ -447,6 +453,44 @@
       if (saving) return;
       saving = true;
       if (silent) setAutoStatus("Saving…");
+
+      // ---- Offline path: queue as local draft; never publish/schedule offline ----
+      const offline = typeof isOnline === "function" && !isOnline();
+      if (offline) {
+        if (status === "published" || status === "scheduled") {
+          saving = false;
+          if (!silent) {
+            msg.textContent = "You are offline. Publish and schedule require a connection. The piece was saved as a local draft.";
+            msg.className = "auth-message status-msg error";
+          }
+          // Still queue a draft so the words are not lost
+          if (typeof queueOfflineDraft === "function") {
+            await queueOfflineDraft({ ...payload, status: "draft", scheduled_at: null });
+            setAutoStatus("Offline draft queued");
+            lastSavedSnapshot = snapshot();
+          }
+          return;
+        }
+        if (typeof queueOfflineDraft === "function") {
+          await queueOfflineDraft(payload);
+          saving = false;
+          lastSavedSnapshot = snapshot();
+          if (silent) {
+            const time = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+            setAutoStatus("Offline draft · " + time);
+          } else {
+            msg.textContent = "Saved as offline draft. It will sync when you reconnect.";
+            msg.className = "auth-message status-msg success";
+          }
+          return;
+        }
+        saving = false;
+        if (!silent) {
+          msg.textContent = "You are offline and offline storage is unavailable.";
+          msg.className = "auth-message status-msg error";
+        }
+        return;
+      }
 
       let result;
       if (id) {

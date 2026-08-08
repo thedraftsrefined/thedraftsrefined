@@ -230,7 +230,28 @@ async function handleMarkRead(id) {
 
 async function handleDownload(id) {
   const item = await getContentById(id);
-  if (item) downloadContent(item);
+  if (!item) {
+    alert("This piece is not available offline yet. Open it once while online to keep a copy.");
+    return;
+  }
+  // Keep a local copy so the piece remains readable offline
+  if (typeof savePostForOffline === "function") {
+    try { await savePostForOffline(item); } catch (_) {}
+  }
+  if (typeof downloadContent === "function") downloadContent(item);
+}
+
+/** Explicit “keep offline” for readers (used from post page) */
+async function handleSaveOffline(id) {
+  const item = await getContentById(id);
+  if (!item) {
+    alert("Could not save this piece for offline reading.");
+    return;
+  }
+  if (typeof savePostForOffline === "function") {
+    await savePostForOffline(item);
+    alert("Saved for offline reading.");
+  }
 }
 
 
@@ -435,6 +456,14 @@ function clearAuthMessage() {
 
 async function handleLogin(e) {
   e.preventDefault();
+  if (typeof isOnline === "function" && !isOnline()) {
+    const msg = document.getElementById("authMessage");
+    if (msg) {
+      msg.textContent = "You are offline. Login is only available when connected.";
+      msg.className = "auth-message error";
+    }
+    return;
+  }
   const email = document.getElementById("loginEmail").value.trim();
   const password = document.getElementById("loginPassword").value;
   const result = await loginUser(email, password);
@@ -458,6 +487,14 @@ async function handleLogin(e) {
 
 async function handleRegister(e) {
   e.preventDefault();
+  if (typeof isOnline === "function" && !isOnline()) {
+    const msg = document.getElementById("authMessage");
+    if (msg) {
+      msg.textContent = "You are offline. Registration is only available when connected.";
+      msg.className = "auth-message error";
+    }
+    return;
+  }
   const name = document.getElementById("regName").value.trim();
   const email = document.getElementById("regEmail").value.trim();
   const password = document.getElementById("regPassword").value;
@@ -471,7 +508,15 @@ async function handleRegister(e) {
 }
 
 async function handleLogout() {
-  await logoutUser();
+  if (typeof isOnline === "function" && !isOnline()) {
+    alert("You are offline. Logout is only available when connected.");
+    return;
+  }
+  const result = await logoutUser();
+  if (result && result.success === false) {
+    alert(result.message || "Could not log out while offline.");
+    return;
+  }
   window.location.href = "../index.html";
 }
 
@@ -481,6 +526,16 @@ async function renderDashboard() {
   if (!user || user.role !== "creator") {
     window.location.href = "login.html";
     return;
+  }
+
+  // Sync any offline drafts now that we are online (dashboard only updates when connected)
+  if (typeof isOnline === "function" && isOnline() && typeof syncOfflineDrafts === "function") {
+    try {
+      const syncResult = await syncOfflineDrafts();
+      if (syncResult.synced > 0) {
+        console.info(`[TDR] Dashboard synced ${syncResult.synced} offline draft(s).`);
+      }
+    } catch (_) {}
   }
 
   // Mode banner

@@ -161,13 +161,50 @@ async function promoteDueScheduledPosts(posts) {
 }
 
 async function getAllContent() {
-  return fetchPosts();
+  // Online: live fetch + refresh home snapshot for offline use
+  if (typeof isOnline === "function" && isOnline()) {
+    const posts = await fetchPosts();
+    if (typeof saveHomeSnapshot === "function" && posts?.length) {
+      try { await saveHomeSnapshot(posts); } catch (_) {}
+    }
+    return posts;
+  }
+  // Offline: serve last home snapshot so the page shows but does not update
+  if (typeof getHomeSnapshot === "function") {
+    return getHomeSnapshot();
+  }
+  return [];
 }
 
 async function getContentByType(type) {
-  return fetchPosts(type);
+  if (typeof isOnline === "function" && isOnline()) {
+    return fetchPosts(type);
+  }
+  // Offline: filter from saved posts + home snapshot
+  const offline = typeof listOfflinePosts === "function" ? await listOfflinePosts() : [];
+  const snap = typeof getHomeSnapshot === "function" ? await getHomeSnapshot() : [];
+  const map = new Map();
+  [...snap, ...offline].forEach((p) => { if (p?.id) map.set(p.id, p); });
+  const all = Array.from(map.values());
+  return type ? all.filter((p) => p.type === type) : all;
 }
 
 async function getContentById(id) {
-  return fetchPostById(id);
+  // Prefer live data when online
+  if (typeof isOnline === "function" && isOnline()) {
+    const live = await fetchPostById(id);
+    if (live) {
+      // Quietly keep a copy for offline reading when the post was opened
+      if (typeof savePostForOffline === "function") {
+        try { await savePostForOffline(live); } catch (_) {}
+      }
+      return live;
+    }
+  }
+  // Offline (or not found live): use IndexedDB copy
+  if (typeof getOfflinePost === "function") {
+    const cached = await getOfflinePost(id);
+    if (cached) return cached;
+  }
+  return null;
 }

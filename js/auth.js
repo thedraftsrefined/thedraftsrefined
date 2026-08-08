@@ -79,6 +79,13 @@ function isCreator() {
 
 /* ---------- Register ---------- */
 async function registerUser(name, email, password) {
+  // Offline lock: no registration without a connection
+  if (typeof isOnline === "function" && !isOnline()) {
+    return {
+      success: false,
+      message: "You are offline. Registration is only available when connected."
+    };
+  }
   if (!sb) return { success: false, message: "Backend not configured. Edit js/config.js first." };
 
   const { data, error } = await sb.auth.signUp({
@@ -97,6 +104,13 @@ async function registerUser(name, email, password) {
 
 /* ---------- Login ---------- */
 async function loginUser(email, password) {
+  // Offline lock: cannot log in while offline
+  if (typeof isOnline === "function" && !isOnline()) {
+    return {
+      success: false,
+      message: "You are offline. Login is only available when connected."
+    };
+  }
   if (!sb) return { success: false, message: "Backend not configured. Edit js/config.js first." };
 
   const { data, error } = await sb.auth.signInWithPassword({ email, password });
@@ -113,9 +127,17 @@ async function loginUser(email, password) {
 
 /* ---------- Logout ---------- */
 async function logoutUser() {
+  // Offline lock: cannot log out while offline (session stays until reconnect)
+  if (typeof isOnline === "function" && !isOnline()) {
+    return {
+      success: false,
+      message: "You are offline. Logout is only available when connected."
+    };
+  }
   if (sb) await sb.auth.signOut();
   currentUser = null;
   currentSession = null;
+  return { success: true };
 }
 
 /* ---------- Bookmarks ---------- */
