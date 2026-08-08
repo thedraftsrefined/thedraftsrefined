@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Write | The Drafts Refined</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=Lora:ital,wght@0,400;0,600;1,400&family=Merriweather:ital,wght@0,300;0,700;1,300&family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Inter:wght@300;400;500;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.snow.css" rel="stylesheet">
+  <style>
+    body { background: var(--bg); }
+    .editor-shell {
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 1.5rem 1.25rem 5rem;
+    }
+    .editor-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+      margin-bottom: 1.5rem;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .editor-topbar h1 {
+      font-family: var(--font-serif);
+      font-size: 1.4rem;
+      font-weight: 600;
+    }
+    .editor-actions { display: flex; gap: 0.6rem; flex-wrap: wrap; }
+    .title-input {
+      width: 100%;
+      border: none;
+      background: transparent;
+      font-family: var(--font-serif);
+      font-size: 2.2rem;
+      font-weight: 600;
+      color: var(--text);
+      outline: none;
+      margin-bottom: 0.6rem;
+      line-height: 1.25;
+    }
+    .title-input::placeholder { color: var(--text-muted); opacity: 0.6; }
+    .meta-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.8rem;
+      margin-bottom: 1rem;
+    }
+    @media (max-width: 640px) {
+      .meta-row { grid-template-columns: 1fr; }
+      .title-input { font-size: 1.6rem; }
+    }
+    .meta-row .form-group { margin-bottom: 0; }
+    #editor {
+      min-height: 55vh;
+      background: var(--surface);
+      border-radius: 0 0 var(--radius) var(--radius);
+    }
+    .ql-toolbar.ql-snow {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--surface) !important;
+      border: 1px solid var(--border) !important;
+      border-radius: var(--radius) var(--radius) 0 0;
+    }
+    .ql-container.ql-snow {
+      border: 1px solid var(--border) !important;
+      border-top: none !important;
+      font-family: "EB Garamond", "Cormorant Garamond", Georgia, serif;
+      font-size: 1.15rem;
+      min-height: 55vh;
+    }
+    .ql-editor {
+      min-height: 55vh;
+      line-height: 1.7;
+      color: var(--text);
+    }
+    .ql-editor.poem-mode {
+      line-height: 1.35;
+    }
+    .ql-editor.poem-mode p { margin: 0.12em 0; }
+    /* Font options in picker */
+    .ql-snow .ql-picker.ql-font .ql-picker-label[data-value="eb-garamond"]::before,
+    .ql-snow .ql-picker.ql-font .ql-picker-item[data-value="eb-garamond"]::before { content: "EB Garamond"; font-family: "EB Garamond", serif; }
+    .ql-snow .ql-picker.ql-font .ql-picker-label[data-value="cormorant"]::before,
+    .ql-snow .ql-picker.ql-font .ql-picker-item[data-value="cormorant"]::before { content: "Cormorant"; font-family: "Cormorant Garamond", serif; }
+    .ql-snow .ql-picker.ql-font .ql-picker-label[data-value="lora"]::before,
+    .ql-snow .ql-picker.ql-font .ql-picker-item[data-value="lora"]::before { content: "Lora"; font-family: "Lora", serif; }
+    .ql-snow .ql-picker.ql-font .ql-picker-label[data-value="merriweather"]::before,
+    .ql-snow .ql-picker.ql-font .ql-picker-item[data-value="merriweather"]::before { content: "Merriweather"; font-family: "Merriweather", serif; }
+    .ql-snow .ql-picker.ql-font .ql-picker-label[data-value="playfair"]::before,
+    .ql-snow .ql-picker.ql-font .ql-picker-item[data-value="playfair"]::before { content: "Playfair"; font-family: "Playfair Display", serif; }
+    .ql-snow .ql-picker.ql-font .ql-picker-label[data-value="source-serif"]::before,
+    .ql-snow .ql-picker.ql-font .ql-picker-item[data-value="source-serif"]::before { content: "Source Serif"; font-family: "Source Serif 4", serif; }
+    .ql-snow .ql-picker.ql-font .ql-picker-label[data-value="inter"]::before,
+    .ql-snow .ql-picker.ql-font .ql-picker-item[data-value="inter"]::before { content: "Inter"; font-family: "Inter", sans-serif; }
+    .ql-font-eb-garamond { font-family: "EB Garamond", Georgia, serif; }
+    .ql-font-cormorant { font-family: "Cormorant Garamond", Georgia, serif; }
+    .ql-font-lora { font-family: "Lora", Georgia, serif; }
+    .ql-font-merriweather { font-family: "Merriweather", Georgia, serif; }
+    .ql-font-playfair { font-family: "Playfair Display", Georgia, serif; }
+    .ql-font-source-serif { font-family: "Source Serif 4", Georgia, serif; }
+    .ql-font-inter { font-family: "Inter", system-ui, sans-serif; }
+
+    .ql-editor img {
+      max-width: 100%;
+      height: auto;
+      border-radius: 8px;
+      margin: 0.75rem 0;
+      display: block;
+    }
+    .status-msg { margin-top: 0.8rem; }
+    .schedule-box {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.6rem;
+      margin: 0 0 1rem;
+      padding: 0.85rem 1rem;
+      background: var(--accent-soft);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+    .schedule-box input[type="datetime-local"] {
+      padding: 0.45rem 0.6rem;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--surface);
+      color: var(--text);
+    }
+    .schedule-hint {
+      width: 100%;
+      margin: 0;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="index.html" class="logo">
+        <img src="images/logo.png" alt="The Drafts Refined" class="logo-img">
+        <span class="logo-text">The Drafts Refined</span>
+      </a>
+      <div class="header-actions">
+        <button id="themeToggle" class="icon-btn" title="Toggle theme">☾</button>
+        <a href="dashboard.html" class="btn btn-outline">Dashboard</a>
+      </div>
+    </div>
+  </header>
+
+  <div class="editor-shell">
+    <div class="editor-topbar">
+      <h1 id="editorPageTitle">New post</h1>
+      <div class="editor-actions">
+        <span id="autoSaveStatus" style="font-size:0.85rem;color:var(--text-muted);align-self:center;"></span>
+        <a href="dashboard.html" class="btn btn-outline">Back</a>
+        <button type="button" class="btn btn-outline" id="draftBtn" onclick="savePost('draft')">Save draft</button>
+        <button type="button" class="btn btn-outline" id="scheduleBtn" onclick="openScheduleBox()">Schedule</button>
+        <button type="button" class="btn btn-primary" id="saveBtn" onclick="savePost('published')">Publish</button>
+      </div>
+    </div>
+
+    <div id="scheduleBox" class="schedule-box" style="display:none;">
+      <label for="scheduleAt"><strong>Publish on</strong></label>
+      <input type="datetime-local" id="scheduleAt">
+      <button type="button" class="btn btn-primary" onclick="confirmSchedule()">Schedule to publish</button>
+      <button type="button" class="btn btn-outline" onclick="closeScheduleBox()">Cancel</button>
+      <p class="schedule-hint">Uses your computer’s local time. The post stays hidden until then.</p>
+    </div>
+
+    <div id="editorMsg" class="auth-message status-msg"></div>
+
+    <input type="hidden" id="postId" value="">
+    <input class="title-input" id="postTitle" type="text" placeholder="Title" autocomplete="off">
+
+    <div class="meta-row">
+      <div class="form-group">
+        <label for="postType">Type</label>
+        <select id="postType" onchange="syncPoemMode()">
+          <option value="poem">Poem</option>
+          <option value="story">Essays & Stories</option>
+          <option value="note">Note from a Book</option>
+          <option value="thought">Thought</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="postImage">Cover image</label>
+        <input type="text" id="postImage" placeholder="/images/cover.jpg or https://...">
+        <input type="file" id="postImageFile" accept="image/*" style="margin-top:0.4rem;font-size:0.85rem;">
+      </div>
+    </div>
+    <div class="form-group">
+      <label for="postExcerpt">Excerpt (shown on cards)</label>
+      <input type="text" id="postExcerpt" placeholder="A short teaser line">
+    </div>
+
+    <div id="editor"></div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/supabase-client.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/app.js"></script>
+  <script>
+    let quill = null;
+
+    // Register fonts
+    const Font = Quill.import("formats/font");
+    Font.whitelist = ["eb-garamond", "cormorant", "lora", "merriweather", "playfair", "source-serif", "inter"];
+    Quill.register(Font, true);
+
+    const BlockEmbed = Quill.import("blots/block/embed");
+    class DividerBlot extends BlockEmbed {}
+    DividerBlot.blotName = "hr";
+    DividerBlot.tagName = "hr";
+    Quill.register(DividerBlot);
+
+
+    function insertImageAtCursor(src) {
+      if (!quill || !src) return;
+      const range = quill.getSelection(true);
+      const idx = range ? range.index : quill.getLength();
+      quill.insertEmbed(idx, "image", src, "user");
+      quill.setSelection(idx + 1);
+      if (typeof scheduleAutoSave === "function") scheduleAutoSave();
+    }
+
+    function pickInlineImage() {
+      // Choice: file from device or URL
+      const useFile = confirm("Insert image from your computer?\n\nOK = choose a file\nCancel = paste an image URL");
+      if (useFile) {
+        const input = document.createElement("input");
+        input.type = "file";
+        input.accept = "image/*";
+        input.onchange = () => {
+          const file = input.files && input.files[0];
+          if (!file) return;
+          if (file.size > 2 * 1024 * 1024) {
+            alert("Please choose an image under 2 MB.");
+            return;
+          }
+          const reader = new FileReader();
+          reader.onload = () => insertImageAtCursor(reader.result);
+          reader.readAsDataURL(file);
+        };
+        input.click();
+      } else {
+        const url = prompt("Paste the image URL:");
+        if (url && url.trim()) insertImageAtCursor(url.trim());
+      }
+    }
+
+    function initEditor() {
+      quill = new Quill("#editor", {
+        theme: "snow",
+        placeholder: "Tell your story…",
+        modules: {
+          toolbar: {
+            container: [
+              [{ header: [1, 2, 3, 4, 5, 6, false] }],
+              [{ font: Font.whitelist }],
+              [{ size: ["small", false, "large", "huge"] }],
+              ["bold", "italic", "underline"],
+              [{ color: [] }, { background: [] }],
+              [{ align: [] }],
+              ["blockquote"],
+              [{ list: "ordered" }, { list: "bullet" }],
+              ["link", "image"],
+              ["clean"]
+            ],
+            handlers: {
+              image: function () {
+                pickInlineImage();
+              }
+            }
+          }
+        }
+      });
+
+      // Default font: serif
+      quill.format("font", "eb-garamond");
+
+      // Divider button
+      const bar = document.querySelector(".ql-toolbar");
+      if (bar) {
+        const group = document.createElement("span");
+        group.className = "ql-formats";
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.title = "Insert divider";
+        btn.innerHTML = "―";
+        btn.style.cssText = "width:28px;height:24px;";
+        btn.onclick = (e) => {
+          e.preventDefault();
+          const range = quill.getSelection(true);
+          const idx = range ? range.index : quill.getLength();
+          quill.insertEmbed(idx, "hr", true, "user");
+          quill.setSelection(idx + 1);
+        };
+        group.appendChild(btn);
+        bar.appendChild(group);
+      }
+
+      syncPoemMode();
+    }
+
+    function syncPoemMode() {
+      if (!quill) return;
+      if (document.getElementById("postType").value === "poem") {
+        quill.root.classList.add("poem-mode");
+      } else {
+        quill.root.classList.remove("poem-mode");
+      }
+    }
+
+    function getBodyHtml() {
+      const html = quill.root.innerHTML;
+      if (html === "<p><br></p>" || html === "<p></p>") return "";
+      return html;
+    }
+
+    function setBodyHtml(html) {
+      if (!html) { quill.setText(""); return; }
+      if (!html.includes("<")) {
+        html = html.split("\n").map(l => `<p>${l || "<br>"}</p>`).join("");
+      }
+      quill.root.innerHTML = html;
+    }
+
+    async function loadIfEditing() {
+      const params = new URLSearchParams(window.location.search);
+      const id = params.get("id");
+      if (!id) return;
+      document.getElementById("postId").value = id;
+      const post = await getContentById(id);
+      if (!post) return;
+      const titles = { draft: "Edit draft", scheduled: "Edit scheduled post", published: "Edit post" };
+      document.getElementById("editorPageTitle").textContent = titles[post.status] || "Edit post";
+      document.getElementById("saveBtn").textContent =
+        post.status === "published" ? "Save & publish" : "Publish now";
+      if (post.status === "scheduled" && post.scheduled_at) {
+        const box = document.getElementById("scheduleBox");
+        const input = document.getElementById("scheduleAt");
+        if (box) box.style.display = "flex";
+        if (input) {
+          const d = new Date(post.scheduled_at);
+          const pad = n => String(n).padStart(2, "0");
+          input.value = `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+        }
+      }
+      document.getElementById("postTitle").value = post.title || "";
+      document.getElementById("postType").value = post.type || "poem";
+      document.getElementById("postExcerpt").value = post.excerpt || "";
+      document.getElementById("postImage").value = post.image_url || "";
+      setBodyHtml(post.body || "");
+      syncPoemMode();
+    }
+
+    let autoSaveTimer = null;
+    let lastSavedSnapshot = "";
+    let saving = false;
+
+    function collectPayload(status, scheduled_at = null) {
+      return {
+        type: document.getElementById("postType").value,
+        title: document.getElementById("postTitle").value.trim() || "Untitled",
+        excerpt: document.getElementById("postExcerpt").value.trim(),
+        image_url: document.getElementById("postImage").value.trim(),
+        body: getBodyHtml(),
+        status: status,
+        scheduled_at: status === "scheduled" ? scheduled_at : null
+      };
+    }
+
+    function openScheduleBox() {
+      const box = document.getElementById("scheduleBox");
+      box.style.display = "flex";
+      const input = document.getElementById("scheduleAt");
+      if (input && !input.value) {
+        const d = new Date(Date.now() + 60 * 60 * 1000); // default +1 hour
+        const pad = n => String(n).padStart(2, "0");
+        input.value = `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+      }
+    }
+    function closeScheduleBox() {
+      document.getElementById("scheduleBox").style.display = "none";
+    }
+    async function confirmSchedule() {
+      const input = document.getElementById("scheduleAt");
+      const val = input && input.value;
+      if (!val) {
+        alert("Please choose a date and time.");
+        return;
+      }
+      const when = new Date(val);
+      if (isNaN(when.getTime()) || when.getTime() <= Date.now()) {
+        alert("Please choose a future date and time.");
+        return;
+      }
+      await savePost("scheduled", { scheduled_at: when.toISOString(), redirect: "dashboard.html" });
+    }
+
+    function snapshot() {
+      const p = collectPayload("draft");
+      return JSON.stringify({ type: p.type, title: p.title, excerpt: p.excerpt, image_url: p.image_url, body: p.body });
+    }
+
+    function setAutoStatus(text) {
+      const el = document.getElementById("autoSaveStatus");
+      if (el) el.textContent = text || "";
+    }
+
+    async function savePost(status, { silent = false, redirect = null, scheduled_at = null } = {}) {
+      const msg = document.getElementById("editorMsg");
+      const id = document.getElementById("postId").value;
+      const payload = collectPayload(status, scheduled_at);
+
+      if (status === "published" || status === "scheduled") {
+        if (!payload.title || payload.title === "Untitled") {
+          if (!silent) {
+            msg.textContent = "Please add a title before publishing.";
+            msg.className = "auth-message error status-msg";
+          }
+          return;
+        }
+        if (!payload.body) {
+          if (!silent) {
+            msg.textContent = "Please write some content before publishing.";
+            msg.className = "auth-message error status-msg";
+          }
+          return;
+        }
+      }
+
+      // Auto-save: skip empty brand-new drafts
+      if (silent && !id && !payload.body && payload.title === "Untitled") return;
+
+      if (saving) return;
+      saving = true;
+      if (silent) setAutoStatus("Saving…");
+
+      let result;
+      if (id) {
+        result = await updatePost(id, payload);
+      } else {
+        result = await createPost(payload);
+        if (result.success && result.post) {
+          document.getElementById("postId").value = result.post.id;
+          // Keep URL in sync so refresh stays on this draft
+          const url = new URL(window.location.href);
+          url.searchParams.set("id", result.post.id);
+          history.replaceState({}, "", url.toString());
+          document.getElementById("editorPageTitle").textContent =
+            payload.status === "published" ? "Edit post" : "Edit draft";
+        }
+      }
+
+      saving = false;
+
+      if (result?.success) {
+        lastSavedSnapshot = snapshot();
+        if (silent) {
+          const time = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+          setAutoStatus("Draft saved · " + time);
+        } else {
+          msg.textContent = status === "published" ? "Published."
+            : status === "scheduled" ? "Scheduled to publish."
+            : "Saved to drafts.";
+          msg.className = "auth-message status-msg success";
+        }
+        if (redirect) {
+          setTimeout(() => { window.location.href = redirect; }, 600);
+        } else if ((status === "published" || status === "scheduled") && !silent) {
+          setTimeout(() => { window.location.href = "dashboard.html"; }, 700);
+        }
+      } else if (!silent) {
+        msg.textContent = result?.message || "Save failed";
+        msg.className = "auth-message status-msg error";
+        setAutoStatus("");
+      } else {
+        setAutoStatus("Auto-save failed");
+      }
+    }
+
+    function scheduleAutoSave() {
+      if (autoSaveTimer) clearTimeout(autoSaveTimer);
+      autoSaveTimer = setTimeout(async () => {
+        if (snapshot() === lastSavedSnapshot) return;
+        await savePost("draft", { silent: true });
+      }, 2500); // 2.5s after typing stops
+    }
+
+    function bindAutoSave() {
+      ["postTitle", "postExcerpt", "postImage", "postType"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener("input", scheduleAutoSave);
+        if (el) el.addEventListener("change", scheduleAutoSave);
+      });
+      if (quill) {
+        quill.on("text-change", scheduleAutoSave);
+      }
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      initTheme();
+      initEditor();
+      const fileInput = document.getElementById("postImageFile");
+      if (fileInput) {
+        fileInput.addEventListener("change", () => {
+          const file = fileInput.files?.[0];
+          if (!file) return;
+          if (file.size > 1.5 * 1024 * 1024) { alert("Image max 1.5 MB"); return; }
+          const reader = new FileReader();
+          reader.onload = () => {
+            document.getElementById("postImage").value = reader.result;
+            scheduleAutoSave();
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+      setTimeout(async () => {
+        await loadIfEditing();
+        lastSavedSnapshot = snapshot();
+        bindAutoSave();
+      }, 300);
+    });
+  </script>
+</body>
+</html>

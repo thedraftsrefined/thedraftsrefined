@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login | The Drafts Refined</title>
+  <link rel="stylesheet" href="../css/styles.css">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="../index.html" class="logo">
+        <img src="../images/logo.png" alt="The Drafts Refined" class="logo-img">
+        <span class="logo-text">The Drafts Refined</span>
+      </a>
+      <nav class="main-nav" id="mainNav">
+        <a href="../index.html" class="nav-link">Home</a>
+        <a href="about.html" class="nav-link">About</a>
+        <a href="writer.html" class="nav-link">The Writer</a>
+        <a href="poems.html" class="nav-link">Poems</a>
+        <a href="notes.html" class="nav-link">Close Readings</a>
+        <a href="thoughts.html" class="nav-link">Reflections</a>
+        <a href="stories.html" class="nav-link">Essays & Stories</a>
+        <a href="contact.html" class="nav-link">Contact</a>
+      </nav>
+      <div class="header-actions">
+        <button id="themeToggle" class="icon-btn" title="Toggle theme">☾</button>
+        <a href="login.html" id="authLink" class="btn btn-outline">Login</a>
+        <button id="mobileMenuBtn" class="icon-btn mobile-only">☰</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="container">
+    <div class="auth-container">
+      <h1>Welcome</h1>
+      <p class="auth-sub">Log in to bookmark, download, track reading, and join the conversation.</p>
+
+      <div class="auth-tabs">
+        <button type="button" class="auth-tab active" id="tabLogin" onclick="showAuthTab('login')">Login</button>
+        <button type="button" class="auth-tab" id="tabRegister" onclick="showAuthTab('register')">Register</button>
+      </div>
+
+      <div id="authMessage" class="auth-message"></div>
+
+      <!-- LOGIN FORM -->
+      <form id="loginForm" onsubmit="handleLogin(event)">
+        <div class="form-group">
+          <label for="loginEmail">Email</label>
+          <input type="email" id="loginEmail" required placeholder="you@example.com">
+        </div>
+        <div class="form-group">
+          <label for="loginPassword">Password</label>
+          <input type="password" id="loginPassword" required placeholder="Your password">
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Log In</button>
+      </form>
+
+      <!-- REGISTER FORM -->
+      <form id="registerForm" class="hidden" onsubmit="handleRegister(event)">
+        <div class="form-group">
+          <label for="regName">Display Name</label>
+          <input type="text" id="regName" required placeholder="How readers will see you">
+        </div>
+        <div class="form-group">
+          <label for="regEmail">Email</label>
+          <input type="email" id="regEmail" required placeholder="you@example.com">
+        </div>
+        <div class="form-group">
+          <label for="regPassword">Password</label>
+          <input type="password" id="regPassword" required minlength="6" placeholder="At least 6 characters">
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Create Account</button>
+      </form>
+
+      <p style="margin-top:1.5rem;font-size:0.8rem;color:var(--text-muted);text-align:center;">
+        Creator account: register with <code>thedraftsrefined@gmail.com</code><br>
+        Use the password you chose for this site (see README).
+      </p>
+    </div>
+
+    <!-- If already logged in, show quick account info -->
+    <div id="accountPanel" class="auth-container hidden" style="margin-top:1.5rem;">
+      <h2 style="text-align:center;margin-bottom:1rem;">Your Account</h2>
+      <p id="accountInfo" style="text-align:center;margin-bottom:1.2rem;"></p>
+      <button class="btn btn-outline" style="width:100%;" onclick="handleLogout()">Log Out</button>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <img src="../images/logo.png" alt="The Drafts Refined" class="logo-img">
+        <p>The Drafts Refined — a Grade 12 literary portfolio of carefully chosen words.</p>
+      </div>
+      <p class="copyright">© 2026 The Drafts Refined. All rights reserved.</p>
+    </div>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="../js/config.js"></script>
+  <script src="../js/supabase-client.js"></script>
+  <script src="../js/data.js"></script>
+  <script src="../js/auth.js"></script>
+  <script src="../js/app.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      const user = getCurrentUser();
+      if (user) {
+        document.querySelector(".auth-container").classList.add("hidden");
+        const panel = document.getElementById("accountPanel");
+        panel.classList.remove("hidden");
+        document.getElementById("accountInfo").innerHTML = `
+          Logged in as <strong>${user.name}</strong><br>
+          <span style="font-size:0.9rem;color:var(--text-muted)">${user.email} · ${user.role}</span>
+        `;
+        if (user.role === "creator") {
+          document.getElementById("accountInfo").innerHTML += `
+            <br><br><a href="dashboard.html" class="btn btn-primary">Go to Creator Dashboard</a>
+          `;
+        }
+      }
+    });
+  </script>
+</body>
+</html>
