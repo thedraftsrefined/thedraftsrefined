@@ -82,7 +82,9 @@ function createCardHTML(item) {
 }
 
 async function renderHomeCards() {
-  const all = await getAllContent(); // published only
+  const raw = await getAllContent(); // published only
+  // Reflections are notes-only — not featured on the home page
+  const all = (raw || []).filter(p => p.type !== "thought");
   if (!all.length) {
     ["newUploadsGrid", "mostViewedGrid", "fanFavoritesGrid"].forEach(id => {
       const el = document.getElementById(id);
@@ -140,6 +142,65 @@ async function renderContentList(type, containerId) {
       </a>
     `;
   }).join("");
+}
+
+
+/* ---------- Reflections: Substack-Notes-style feed (creator-only posts) ---------- */
+async function renderReflectionsFeed(containerId) {
+  const items = await getContentByType("thought");
+  const container = document.getElementById(containerId);
+  if (!container) return;
+
+  if (!items.length) {
+    container.innerHTML = `<p class="notes-empty">No notes yet. When a reflection is ready, it will appear here.</p>`;
+    return;
+  }
+
+  // Newest first
+  const sorted = [...items].sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+
+  container.innerHTML = sorted.map(item => {
+    const body = (item.body || "").trim() || (item.excerpt || "").trim() || "";
+    const plain = body.replace(/<[^>]+>/g, "").trim();
+    return `
+      <article class="note-card" data-id="${escapeHtml(String(item.id))}">
+        <time class="note-date" datetime="${escapeHtml(item.created_at || "")}">${formatDateTime(item.created_at)}</time>
+        <div class="note-body">${escapeHtml(plain).replace(/\n/g, "<br>")}</div>
+      </article>
+    `;
+  }).join("");
+}
+
+async function handlePublishNote(event) {
+  event.preventDefault();
+  const msg = document.getElementById("noteMsg");
+  const ta = document.getElementById("noteBody");
+  if (!ta) return;
+  const body = (ta.value || "").trim();
+  if (!body) {
+    if (msg) { msg.textContent = "Write a short note first."; msg.className = "auth-message error"; }
+    return;
+  }
+  if (typeof isCreator !== "function" || !isCreator()) {
+    if (msg) { msg.textContent = "Only the writer can post reflections."; msg.className = "auth-message error"; }
+    return;
+  }
+  // Title not used on the feed — store a neutral placeholder for the DB
+  const result = await createPost({
+    type: "thought",
+    title: "Note",
+    excerpt: body.slice(0, 120),
+    body: body,
+    status: "published"
+  });
+  if (msg) {
+    msg.textContent = result.message || (result.success ? "Posted." : "Could not post.");
+    msg.className = "auth-message " + (result.success ? "success" : "error");
+  }
+  if (result.success) {
+    ta.value = "";
+    await renderReflectionsFeed("thoughtsList");
+  }
 }
 
 async function handleBookmark(id) {
