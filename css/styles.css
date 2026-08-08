@@ -149,11 +149,23 @@ h3 { font-size: 1.25rem; }
 }
 
 .header-inner {
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  justify-content: space-between;
   padding: 0.9rem 0;
-  gap: 1.5rem;
+  gap: 1rem;
+}
+
+.header-inner .logo {
+  justify-self: start;
+}
+
+.header-inner .main-nav {
+  justify-self: center;
+}
+
+.header-inner .header-actions {
+  justify-self: end;
 }
 
 .logo {
@@ -995,4 +1007,60 @@ h3 { font-size: 1.25rem; }
   border-radius: 8px;
   margin: 1rem 0;
   display: block;
+}
+
+
+/* ---------- Reflections notes feed (Substack-Notes style) ---------- */
+.notes-feed {
+  max-width: 640px;
+  margin: 0.5rem 0 3rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.note-card {
+  padding: 1.25rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.note-card:first-child {
+  border-top: 1px solid var(--border);
+}
+
+.note-date {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  letter-spacing: 0.02em;
+  margin-bottom: 0.55rem;
+}
+
+.note-body {
+  font-family: var(--font-serif);
+  font-size: 1.15rem;
+  line-height: 1.7;
+  color: var(--text);
+  white-space: pre-wrap;
+}
+
+.notes-empty {
+  color: var(--text-muted);
+  padding: 1.5rem 0;
+}
+
+.note-composer {
+  max-width: 640px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.25rem 1.35rem;
+  margin: 0 0 1.75rem;
+  box-shadow: var(--shadow);
+}
+
+.note-composer textarea {
+  width: 100%;
+  min-height: 100px;
+  resize: vertical;
 }
