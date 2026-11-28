@@ -1,7 +1,7 @@
 {
   "name": "The Drafts Refined",
   "short_name": "Drafts Refined",
-  "description": "A Grade 12 literary portfolio of poems, essays, close readings, and reflections by Aasiya Maryam.",
+  "description": "A literary portfolio of poems, essays, close readings, and reflections by Tesorin.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
