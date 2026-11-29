@@ -456,4 +456,100 @@ I wait still, perhaps for an end that''s long gone...',
   1, 0, 0,
   'published',
   '2026-11-25T12:00:00Z'
+)
+,
+(
+  'thought',
+  'Not many dare to touch the night',
+  'To feel its whispers, raw and tight',
+  E'Not many dare to touch the night,
+To feel its whispers, raw and tight',
+  null,
+  1, 0, 0,
+  'published',
+  '2026-09-28T12:00:00Z'
+),
+(
+  'thought',
+  'The truest thing',
+  'i treat myself worse than society, so the pain from society hurts less',
+  E'“i treat myself worse than society,
+so the pain from society hurts less”
+
+i said that once,
+and it’s the truest thing i’ve ever said
+
+I read this in a poem once. The speaker opens up about what they feel, the burdens, the expectations, how they perceive themselves, and how their mind is tearing itself apart by worrying and being concerned.',
+  null,
+  1, 0, 0,
+  'published',
+  '2026-09-28T14:00:00Z'
+),
+(
+  'thought',
+  'Nature holding me',
+  'The wind rushing past my face feels like nature holding me for a moment',
+  E'The wind rushing past my face feels like nature holding me for a moment',
+  null,
+  1, 0, 0,
+  'published',
+  '2026-09-27T12:00:00Z'
+),
+(
+  'thought',
+  'Slightly unusual',
+  'The stars illuminate the sky — a quiet street, a recognizable whisper',
+  E'The stars illuminate the sky
+The wind scatters the leaves around
+The streets are quiet, as usual
+now, slightly unusual
+And a voice whispers quietly,
+unclear but recognizable',
+  null,
+  1, 0, 0,
+  'published',
+  '2026-09-26T12:00:00Z'
+),
+(
+  'thought',
+  'Actions and consequences',
+  'Cooking showed me how it''s applied',
+  E'I''ve always known that actions have consequences.
+Understanding it is easy
+Cooking showed me how it''s applied.
+You prepare a meal, enjoy it
+and then there are dishes to be done
+The actions done for pleasure have their consequences, whatever they may be',
+  null,
+  1, 0, 0,
+  'published',
+  '2026-09-21T12:00:00Z'
+),
+(
+  'thought',
+  'A heart''s whisper',
+  'The starlight made me yours',
+  E'A heart''s whisper…
+
+The starlight made me yours
+Under the roses'' tether
+The sunshine made you mine
+With words woven together',
+  null,
+  1, 0, 0,
+  'published',
+  '2026-08-09T12:00:00Z'
+),
+(
+  'thought',
+  'Past the waiting',
+  'The world does not wait for us to catch up',
+  E'The world does not wait for us to catch up.
+
+And perhaps the end isn''t long gone; perhaps it is simply to move past the waiting and move forward with the world.',
+  null,
+  1, 0, 0,
+  'published',
+  '2026-11-25T18:00:00Z'
 );
+
