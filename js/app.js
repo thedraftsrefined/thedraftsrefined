@@ -73,7 +73,9 @@ function resolveMediaUrl(url) {
   const inPages = /\/pages\//.test(window.location.pathname);
   if (u.startsWith("/images/") || u.startsWith("images/")) {
     const file = u.replace(/^\/?images\//, "");
-    return inPages ? `../images/${file}` : `images/${file}`;
+    // Encode path segments so spaces / special chars in filenames still load
+    const safe = file.split("/").map(encodeURIComponent).join("/");
+    return inPages ? `../images/${safe}` : `images/${safe}`;
   }
   if (u.startsWith("/")) return u;
   return inPages ? `../${u}` : u;
@@ -173,6 +175,27 @@ async function renderContentList(type, containerId) {
 
 
 /* ---------- Reflections: Substack-Notes-style feed (creator-only posts) ---------- */
+/** Turn stored body (plain text or Quill HTML) into plain text that keeps line breaks */
+function bodyToPlainLines(htmlOrText) {
+  if (!htmlOrText) return "";
+  let s = String(htmlOrText);
+  // Quill / HTML block boundaries → newlines before tags are stripped
+  s = s.replace(/<\/(p|div|h[1-6]|li|tr|blockquote)>/gi, "\n");
+  s = s.replace(/<br\s*\/?>/gi, "\n");
+  s = s.replace(/<\/?(p|div|h[1-6]|li|ul|ol|tr|td|span|strong|em|b|i|u|a|blockquote)[^>]*>/gi, "");
+  s = s.replace(/<[^>]+>/g, "");
+  s = s
+    .replace(/&nbsp;/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'");
+  // Collapse runaway blank lines; keep single breaks for verse
+  s = s.replace(/\r\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+  return s;
+}
+
 async function renderReflectionsFeed(containerId) {
   const items = await getContentByType("thought");
   const container = document.getElementById(containerId);
@@ -185,17 +208,44 @@ async function renderReflectionsFeed(containerId) {
 
   // Newest first
   const sorted = [...items].sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+  const canEdit = typeof isCreator === "function" && isCreator();
+  const inPages = /\/pages\//.test(window.location.pathname);
+  const editorBase = inPages ? "../editor.html" : "editor.html";
 
   container.innerHTML = sorted.map(item => {
     const body = (item.body || "").trim() || (item.excerpt || "").trim() || "";
-    const plain = body.replace(/<[^>]+>/g, "").trim();
+    const plain = bodyToPlainLines(body);
+    const actions = canEdit
+      ? `<div class="note-actions">
+           <button type="button" class="btn btn-outline note-edit-btn"
+             onclick="window.location.href='${editorBase}?id=${encodeURIComponent(item.id)}'">Edit</button>
+           <button type="button" class="btn btn-outline note-edit-btn"
+             onclick="handleDeleteThought('${item.id}')">Delete</button>
+         </div>`
+      : "";
     return `
       <article class="note-card" data-id="${escapeHtml(String(item.id))}">
         <time class="note-date" datetime="${escapeHtml(item.created_at || "")}">${formatDateTime(item.created_at)}</time>
         <div class="note-body">${escapeHtml(plain).replace(/\n/g, "<br>")}</div>
+        ${actions}
       </article>
     `;
   }).join("");
+}
+
+async function handleDeleteThought(id) {
+  if (!id) return;
+  if (typeof isCreator !== "function" || !isCreator()) {
+    alert("Only the writer can delete reflections.");
+    return;
+  }
+  if (!confirm("Delete this reflection?")) return;
+  const result = await deletePost(id);
+  if (result && result.success) {
+    await renderReflectionsFeed("thoughtsList");
+  } else {
+    alert((result && result.message) || "Could not delete.");
+  }
 }
 
 async function handlePublishNote(event) {
