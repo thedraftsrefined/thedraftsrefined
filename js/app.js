@@ -63,6 +63,31 @@ function updateAuthUI() {
   }
 }
 
+/* ---------- Media paths ---------- */
+/** Fix relative image paths so they work from both / and /pages/ */
+function resolveMediaUrl(url) {
+  if (!url || typeof url !== "string") return "";
+  const u = url.trim();
+  if (!u) return "";
+  if (/^(https?:|data:|blob:|\/\/)/i.test(u)) return u;
+  const inPages = /\/pages\//.test(window.location.pathname);
+  if (u.startsWith("/images/") || u.startsWith("images/")) {
+    const file = u.replace(/^\/?images\//, "");
+    return inPages ? `../images/${file}` : `images/${file}`;
+  }
+  if (u.startsWith("/")) return u;
+  return inPages ? `../${u}` : u;
+}
+
+/** Rewrite src on <img> tags inside stored HTML for the current page depth */
+function fixBodyImagePaths(html) {
+  if (!html || typeof html !== "string") return html || "";
+  return html.replace(
+    /(<img\b[^>]*\bsrc\s*=\s*)(["'])([^"']+)\2/gi,
+    (_, prefix, quote, src) => `${prefix}${quote}${resolveMediaUrl(src)}${quote}`
+  );
+}
+
 /* ---------- Home Page Cards ---------- */
 function createCardHTML(item) {
   const inPages = window.location.pathname.includes("/pages/");
@@ -71,9 +96,10 @@ function createCardHTML(item) {
   const typeLabel = {
     poem: "Poem", story: "Essays & Stories", note: "Close Reading", thought: "Reflection"
   }[item.type] || item.type;
+  const img = item.image_url ? resolveMediaUrl(item.image_url) : "";
   return `
     <a class="card content-card-link" href="${href}" target="_blank" rel="noopener" style="padding:1rem;">
-      ${item.image_url ? `<img src="${escapeHtml(item.image_url)}" alt="" class="card-image" loading="lazy">` : ""}
+      ${img ? `<img src="${escapeHtml(img)}" alt="" class="card-image" loading="lazy">` : ""}
       <span class="card-type">${typeLabel}</span>
       <h3>${escapeHtml(item.title)}</h3>
       <p class="card-excerpt">${escapeHtml(item.excerpt || "")}</p>
@@ -127,9 +153,10 @@ async function renderContentList(type, containerId) {
   container.innerHTML = items.map(item => {
     const href = `${postBase}?id=${encodeURIComponent(item.id)}`;
     const label = typeLabels[item.type] || item.type;
+    const img = item.image_url ? resolveMediaUrl(item.image_url) : "";
     return `
       <a class="content-card-link" href="${href}" target="_blank" rel="noopener">
-        ${item.image_url ? `<img src="${escapeHtml(item.image_url)}" alt="" class="card-thumb" loading="lazy">` : ""}
+        ${img ? `<img src="${escapeHtml(img)}" alt="" class="card-thumb" loading="lazy">` : ""}
         <span class="badge badge-${item.type}">${label}</span>
         <h2>${escapeHtml(item.title)}</h2>
         <div class="article-meta" style="margin:0.35rem 0 0.5rem;">
@@ -521,10 +548,26 @@ async function handleLogout() {
 }
 
 /* ---------- Dashboard (Creator) ---------- */
+function dashboardPaths() {
+  // Root dashboard.html vs pages/dashboard.html
+  const inPages = /\/pages\//.test(window.location.pathname);
+  return {
+    login: inPages ? "login.html" : "pages/login.html",
+    home: inPages ? "../index.html" : "index.html",
+    editor: inPages ? "../editor.html" : "editor.html"
+  };
+}
+
 async function renderDashboard() {
+  // Wait for session restore — publish redirect used to race this and "crash"
+  if (typeof waitForAuth === "function") {
+    await waitForAuth(5000);
+  }
+
+  const paths = dashboardPaths();
   const user = getCurrentUser();
   if (!user || user.role !== "creator") {
-    window.location.href = "login.html";
+    window.location.href = paths.login;
     return;
   }
 
@@ -543,7 +586,7 @@ async function renderDashboard() {
   if (banner) {
     banner.innerHTML = `
       <span>You are in <strong>Creator mode</strong>. All edits are live.</span>
-      <a href="../index.html" class="btn btn-outline">View site as reader</a>
+      <a href="${paths.home}" class="btn btn-outline">View site as reader</a>
     `;
   }
 
@@ -574,6 +617,7 @@ async function renderDashboard() {
     if (!drafts.length) {
       draftsBody.innerHTML = `<tr><td colspan="4" style="text-align:center;color:var(--text-muted)">No drafts. Click “+ New post” — work auto-saves here.</td></tr>`;
     } else {
+      const ed = dashboardPaths().editor;
       draftsBody.innerHTML = drafts.map(item => `
         <tr>
           <td>${escapeHtml(item.title || "Untitled")}</td>
@@ -581,7 +625,7 @@ async function renderDashboard() {
           <td>${formatDate(item.updated_at || item.created_at)}</td>
           <td style="white-space:nowrap;">
             <button class="btn btn-outline" style="padding:0.25rem 0.6rem;font-size:0.85rem;"
-              onclick="window.location.href='editor.html?id=${item.id}'">Continue</button>
+              onclick="window.location.href='${ed}?id=${item.id}'">Continue</button>
             <button class="btn btn-outline" style="padding:0.25rem 0.6rem;font-size:0.85rem;"
               onclick="publishDraft('${item.id}')">Publish</button>
             <button class="btn btn-outline" style="padding:0.25rem 0.6rem;font-size:0.85rem;"
@@ -597,6 +641,7 @@ async function renderDashboard() {
     if (!scheduled.length) {
       schedBody.innerHTML = `<tr><td colspan="4" style="text-align:center;color:var(--text-muted)">No scheduled posts.</td></tr>`;
     } else {
+      const edSched = dashboardPaths().editor;
       schedBody.innerHTML = scheduled.map(item => `
         <tr>
           <td>${escapeHtml(item.title || "Untitled")}</td>
@@ -604,7 +649,7 @@ async function renderDashboard() {
           <td>${item.scheduled_at ? formatDateTime(item.scheduled_at) : "—"}</td>
           <td style="white-space:nowrap;">
             <button class="btn btn-outline" style="padding:0.25rem 0.6rem;font-size:0.85rem;"
-              onclick="window.location.href='editor.html?id=${item.id}'">Edit</button>
+              onclick="window.location.href='${edSched}?id=${item.id}'">Edit</button>
             <button class="btn btn-outline" style="padding:0.25rem 0.6rem;font-size:0.85rem;"
               onclick="publishDraft('${item.id}')">Publish now</button>
             <button class="btn btn-outline" style="padding:0.25rem 0.6rem;font-size:0.85rem;"
@@ -620,6 +665,7 @@ async function renderDashboard() {
     if (!published.length) {
       tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--text-muted)">No published posts yet.</td></tr>`;
     } else {
+      const edPub = dashboardPaths().editor;
       tbody.innerHTML = published.map(item => `
         <tr>
           <td>${escapeHtml(item.title)}</td>
@@ -629,7 +675,7 @@ async function renderDashboard() {
           <td>${item.favorites || 0}</td>
           <td style="white-space:nowrap;">
             <button class="btn btn-outline" style="padding:0.25rem 0.6rem;font-size:0.85rem;"
-              onclick="window.location.href='editor.html?id=${item.id}'">Edit</button>
+              onclick="window.location.href='${edPub}?id=${item.id}'">Edit</button>
             <button class="btn btn-outline" style="padding:0.25rem 0.6rem;font-size:0.85rem;"
               onclick="handleDeletePost('${item.id}')">Delete</button>
           </td>

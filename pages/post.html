@@ -115,13 +115,19 @@
       const bookmarks = user ? await getBookmarks() : [];
       const bookmarked = bookmarks.includes(item.id);
       const alreadyRead = user ? await isMarkedRead(item.id) : false;
-      const bodyHtml = item.body && item.body.includes("<")
+      let bodyHtml = item.body && item.body.includes("<")
         ? item.body
         : escapeHtml(item.body || "").replace(/\n/g, "<br>");
+      if (typeof fixBodyImagePaths === "function") {
+        bodyHtml = fixBodyImagePaths(bodyHtml);
+      }
+      const cover = item.image_url
+        ? (typeof resolveMediaUrl === "function" ? resolveMediaUrl(item.image_url) : item.image_url)
+        : "";
 
       root.innerHTML = `
         <p class="eyebrow">${escapeHtml(item.type)}</p>
-        ${item.image_url ? `<img src="${escapeHtml(item.image_url)}" alt="" class="post-cover">` : ""}
+        ${cover ? `<img src="${escapeHtml(cover)}" alt="" class="post-cover">` : ""}
         <h1>${escapeHtml(item.title)}</h1>
         <div class="article-meta">
           <span>${formatDate(item.created_at)}</span>

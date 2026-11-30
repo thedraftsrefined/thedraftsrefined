@@ -177,8 +177,8 @@
   <script src="../js/app.js"></script>
   <script>
     document.addEventListener("DOMContentLoaded", async () => {
-      // Wait a tick so initAuth has finished
-      setTimeout(() => renderDashboard(), 300);
+      if (typeof waitForAuth === "function") await waitForAuth(5000);
+      await renderDashboard();
     });
   </script>
 </body>
