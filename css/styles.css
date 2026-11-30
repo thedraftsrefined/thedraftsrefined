@@ -1043,8 +1043,37 @@ h3 { font-size: 1.25rem; }
   font-size: 1.15rem;
   line-height: 1.7;
   color: var(--text);
-  white-space: pre-wrap;
 }
+
+/* Quill / editor formatting visible on the feed */
+.note-body p {
+  margin: 0.15em 0;
+}
+.note-body p:first-child { margin-top: 0; }
+.note-body p:last-child { margin-bottom: 0; }
+.note-body strong,
+.note-body b { font-weight: 700; }
+.note-body em,
+.note-body i { font-style: italic; }
+.note-body u { text-decoration: underline; }
+.note-body s { text-decoration: line-through; }
+.note-body blockquote {
+  border-left: 3px solid var(--accent);
+  padding-left: 0.85rem;
+  margin: 0.6rem 0;
+  color: var(--text-muted);
+  font-style: italic;
+}
+.note-body .ql-size-small { font-size: 0.9em; }
+.note-body .ql-size-large { font-size: 1.35em; }
+.note-body .ql-size-huge { font-size: 1.7em; }
+.note-body .ql-font-serif,
+.note-body .ql-font-eb-garamond,
+.note-body .ql-font-georgia { font-family: var(--font-serif); }
+.note-body .ql-font-monospace { font-family: ui-monospace, monospace; }
+.note-body .ql-align-center { text-align: center; }
+.note-body .ql-align-right { text-align: right; }
+.note-body .ql-align-justify { text-align: justify; }
 
 .notes-empty {
   color: var(--text-muted);
