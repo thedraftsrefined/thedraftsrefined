@@ -5,7 +5,6 @@ Publish, edit and delete poems, essays and stories, close readings and reflectio
 Readers can register, bookmark, download pieces, and leave comments that appear in real time.
 
 Original Substack: https://substack.com/@draftsrefined  
-Site email: thedraftsrefined@gmail.com
 
 Hosted as a static site on Netlify + backend powered by **Supabase** (free tier).
 
@@ -42,7 +41,19 @@ The home page presents **Selected Works**, **Most Read**, and **Reader Favourite
 
 ---
 
-## One-time Setup (≈ 10–15 minutes)
+## Repository note
+
+This repository is **public for viewing only**.  
+It is not an invitation to collaborate, fork for contribution, or share credentials.  
+Source is visible so the structure of the portfolio can be studied; publishing and admin access remain private to the site owner.
+
+Do **not** commit real passwords, service-role keys, or personal login details to this repository.
+
+---
+
+## One-time Setup (owner only)
+
+Setup steps below are for the site owner reconstituting the project. Visitors do not need them.
 
 ### 1. Create a free Supabase project
 1. Go to https://supabase.com → Start your project  
@@ -61,43 +72,42 @@ The home page presents **Selected Works**, **Most Read**, and **Reader Favourite
    - `anon` `public` key  
 
 ### 4. Paste the keys into the site
-Open `js/config.js` and replace the two placeholders:
+Open `js/config.js` and set:
 
 ```js
-const SUPABASE_URL = "https://xxxxxxxx.supabase.co";
-const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...";
-const CREATOR_EMAIL = "thedraftsrefined@gmail.com";
+const SUPABASE_URL = "https://YOUR-PROJECT.supabase.co";
+const SUPABASE_ANON_KEY = "your-anon-key";
+const CREATOR_EMAIL = "your-creator-email@example.com";
 ```
+
+Never commit real keys or passwords. Prefer environment variables or a private local override if you keep a public mirror of the repo.
 
 ### 5. Create the Creator account
 1. Open the site → **Login** → **Register**  
-2. Use these exact credentials:
+2. Register with the **same email** you set as `CREATOR_EMAIL` in `config.js`  
+3. Choose a strong password and store it somewhere private (password manager) — **not** in this repository  
+4. (Optional) In Supabase → Authentication → Users, confirm the user if email confirmation is required.  
+   For local testing you can disable “Confirm email” under Authentication → Providers → Email.  
+5. In Supabase SQL Editor, ensure the profile is marked as creator:
 
+```sql
+update public.profiles
+set is_creator = true
+where email = 'your-creator-email@example.com';
 ```
-Email:    thedraftsrefined@gmail.com
-Password: DraftSiya6656
-```
 
-3. (Optional) In Supabase → Authentication → Users, confirm the user if email confirmation is required.  
-   For easier testing you can disable “Confirm email” under Authentication → Providers → Email.
+6. Log in → you should reach the **Dashboard**.
 
-4. Log in → you will be taken to the **Dashboard**.
-
-### 6. Load your existing Substack posts (optional but recommended)
+### 6. Load seed content (optional)
 1. In the Supabase SQL Editor, paste and run the entire contents of `seed-content.sql`  
-2. This inserts the three pieces already published on Substack:
-   - **What Had Become Of Me...?** (poem)
-   - **Life and Death** (poem)
-   - **Summary of The Book of Five Rings** (close reading)
+2. This inserts the archive pieces (poems, essay, close reading, reflections)
 
-You can also publish new pieces directly from the Dashboard at any time.
+You can also publish new pieces from the Dashboard at any time.
 
 ### 7. Deploy to Netlify
-- Drag the whole `the-drafts-refined` folder onto https://app.netlify.com  
-- Or connect a GitHub repo  
-- The contact form works automatically via Netlify Forms  
-
-No build command is needed.
+- Connect this GitHub repo, or drag the project folder onto https://app.netlify.com  
+- No build command is required  
+- Contact form works via Netlify Forms when enabled
 
 ---
 
@@ -109,7 +119,7 @@ npx serve .
 # then open http://localhost:3000
 ```
 
-Without the Supabase keys in `config.js` the site will load but show empty content and refuse logins.
+Without valid Supabase keys in `config.js` the site will load but show empty content and refuse logins.
 
 ---
 
@@ -128,13 +138,13 @@ the-drafts-refined/
 ├── index.html
 ├── css/styles.css
 ├── js/
-│   ├── config.js            ← PUT YOUR SUPABASE KEYS HERE
+│   ├── config.js            ← Supabase URL + anon key + creator email (no passwords)
 │   ├── supabase-client.js
 │   ├── data.js              ← posts CRUD
 │   ├── auth.js              ← auth + bookmarks + realtime comments
 │   └── app.js               ← UI logic
 ├── pages/
-│   ├── about.html           ← portfolio framing (Tesorin)
+│   ├── about.html
 │   ├── poems.html
 │   ├── notes.html           ← Close Readings
 │   ├── thoughts.html        ← Reflections
@@ -154,8 +164,9 @@ the-drafts-refined/
 ## Security Notes
 
 - The `anon` key is safe to put in frontend code (Row Level Security protects the data)  
-- Only users whose `profiles.role = 'creator'` can insert/update/delete posts  
-- The creator role is automatically assigned when the email matches `thedraftsrefined@gmail.com` at signup time  
-- Never commit real passwords to a public repository; the password above is only for your own use when creating the account  
+- Only profiles with `is_creator = true` can insert, update, or delete posts  
+- Creator access is tied to the email set in `CREATOR_EMAIL` and the matching profile flag — never document the account password in the repo  
+- Do not commit service-role keys, database passwords, or login credentials  
+- This public repository is for reading the source, not for shared admin access  
 
 Enjoy refining the drafts — a living literary portfolio by Tesorin.
