@@ -173,27 +173,22 @@ async function renderContentList(type, containerId) {
   }).join("");
 }
 
-
 /* ---------- Reflections: Substack-Notes-style feed (creator-only posts) ---------- */
-/** Turn stored body (plain text or Quill HTML) into plain text that keeps line breaks */
-function bodyToPlainLines(htmlOrText) {
+/** Render note body with formatting (Quill HTML) or plain text with line breaks */
+function formatNoteBody(htmlOrText) {
   if (!htmlOrText) return "";
-  let s = String(htmlOrText);
-  // Quill / HTML block boundaries → newlines before tags are stripped
-  s = s.replace(/<\/(p|div|h[1-6]|li|tr|blockquote)>/gi, "\n");
-  s = s.replace(/<br\s*\/?>/gi, "\n");
-  s = s.replace(/<\/?(p|div|h[1-6]|li|ul|ol|tr|td|span|strong|em|b|i|u|a|blockquote)[^>]*>/gi, "");
-  s = s.replace(/<[^>]+>/g, "");
-  s = s
-    .replace(/&nbsp;/g, " ")
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'");
-  // Collapse runaway blank lines; keep single breaks for verse
-  s = s.replace(/\r\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
-  return s;
+  const s = String(htmlOrText).trim();
+  if (!s) return "";
+  // Stored from the rich editor — keep marks (bold, italic, fonts, sizes)
+  if (s.includes("<")) {
+    let html = s
+      .replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, "")
+      .replace(/\son\w+\s*=\s*(['"]).*?\1/gi, "");
+    if (typeof fixBodyImagePaths === "function") html = fixBodyImagePaths(html);
+    return html;
+  }
+  // Plain text from the quick composer
+  return escapeHtml(s).replace(/\n/g, "<br>");
 }
 
 async function renderReflectionsFeed(containerId) {
@@ -206,39 +201,20 @@ async function renderReflectionsFeed(containerId) {
     return;
   }
 
-  // Newest first
+  // Newest first — edit/delete only via Dashboard
   const sorted = [...items].sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
-  const canEdit = typeof isCreator === "function" && isCreator();
-  const inPages = /\/pages\//.test(window.location.pathname);
-  const editorBase = inPages ? "../editor.html" : "editor.html";
 
   container.innerHTML = sorted.map(item => {
     const body = (item.body || "").trim() || (item.excerpt || "").trim() || "";
-    const plain = bodyToPlainLines(body);
-    const actions = canEdit
-      ? `<div class="note-actions">
-           <button type="button" class="btn btn-outline note-edit-btn"
-             onclick="window.location.href='${editorBase}?id=${encodeURIComponent(item.id)}'">Edit</button>
-           <button type="button" class="btn btn-outline note-edit-btn"
-             onclick="handleDeleteThought('${item.id}')">Delete</button>
-         </div>`
-      : "";
     return `
       <article class="note-card" data-id="${escapeHtml(String(item.id))}">
         <time class="note-date" datetime="${escapeHtml(item.created_at || "")}">${formatDateTime(item.created_at)}</time>
-        <div class="note-body">${escapeHtml(plain).replace(/\n/g, "<br>")}</div>
-        ${actions}
+        <div class="note-body">${formatNoteBody(body)}</div>
       </article>
     `;
   }).join("");
 }
 
-async function handleDeleteThought(id) {
-  if (!id) return;
-  if (typeof isCreator !== "function" || !isCreator()) {
-    alert("Only the writer can delete reflections.");
-    return;
-  }
   if (!confirm("Delete this reflection?")) return;
   const result = await deletePost(id);
   if (result && result.success) {
