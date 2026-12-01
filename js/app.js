@@ -173,6 +173,7 @@ async function renderContentList(type, containerId) {
   }).join("");
 }
 
+
 /* ---------- Reflections: Substack-Notes-style feed (creator-only posts) ---------- */
 /** Render note body with formatting (Quill HTML) or plain text with line breaks */
 function formatNoteBody(htmlOrText) {
@@ -213,15 +214,6 @@ async function renderReflectionsFeed(containerId) {
       </article>
     `;
   }).join("");
-}
-
-  if (!confirm("Delete this reflection?")) return;
-  const result = await deletePost(id);
-  if (result && result.success) {
-    await renderReflectionsFeed("thoughtsList");
-  } else {
-    alert((result && result.message) || "Could not delete.");
-  }
 }
 
 async function handlePublishNote(event) {
